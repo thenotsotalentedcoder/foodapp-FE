@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Urbanist font - matches Flutter app */
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700;800;900&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Urbanist', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #FFFFFF;
+}
+
+/* Mobile container */
+.mobile-container {
+  max-width: 100%;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: white;
+  position: relative;
+}
+
+/* Custom scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F5F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #FA6698;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #BF326F;
+}
+
+/* Hide scrollbar for horizontal scroll containers */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Larger, more visible password masking dots */
+input.password-dots:not([type="text"]) {
+  -webkit-text-security: disc;
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+
+input[type="password"].password-dots {
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+
+/* Utility classes for common patterns */
+@layer utilities {
+  .text-primary-dark {
+    color: #BF326F;
+  }
+  
+  .bg-primary-gradient {
+    background: linear-gradient(135deg, #FA6698 0%, #BF326F 100%);
+  }
+}
