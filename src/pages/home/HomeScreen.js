@@ -14,6 +14,9 @@ import { SkeletonCuisineChip, SkeletonGrid } from '../../components/common/Skele
 import { ScrollReveal, StaggerContainer, StaggerItem } from '../../components/common/MotionWrappers';
 import { useLocation as useLocationContext } from '../../context/LocationContext';
 import { useCart } from '../../context/CartContext';
+import { offersAPI } from '../../api/offers';
+import { dealsAPI } from '../../api/deals';
+import DealCard from '../../components/cards/DealCard';
 
 const HomeScreen = () => {
   const navigate = useNavigate();
@@ -28,7 +31,11 @@ const HomeScreen = () => {
 
   const [restaurants, setRestaurants] = useState([]);
   const [topRated, setTopRated] = useState([]);
+  const [activeOffers, setActiveOffers] = useState([]);
+  const [activeDeals, setActiveDeals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [offersLoading, setOffersLoading] = useState(true);
+  const [dealsLoading, setDealsLoading] = useState(true);
 
   const locationState = location.state?.scheduledDates;
   useEffect(() => {
@@ -41,13 +48,17 @@ const HomeScreen = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [allRestaurants, topRatedData, allCuisines] = await Promise.all([
+        const [allRestaurants, topRatedData, allCuisines, activeOffersData, activeDealsData] = await Promise.all([
           restaurantsAPI.getAll(),
           restaurantsAPI.getTopRated().catch(() => []),
           cuisinesAPI.getAll().catch(() => []),
+          offersAPI.getActive().catch(() => []),
+          dealsAPI.getActive().catch(() => []),
         ]);
         setRestaurants(allRestaurants);
         setTopRated(topRatedData.length > 0 ? topRatedData : allRestaurants.filter(r => r.rating >= 4.3));
+        setActiveOffers(activeOffersData);
+        setActiveDeals(activeDealsData);
         // Build cuisine list: prefer API cuisines (have IDs), fall back to names from restaurants
         if (allCuisines.length > 0) {
           setCuisines(allCuisines);
@@ -56,9 +67,11 @@ const HomeScreen = () => {
           setCuisines(names.map(name => ({ id: null, name })));
         }
       } catch (err) {
-        console.error('Failed to fetch restaurants:', err);
+        console.error('Failed to fetch data:', err);
       } finally {
         setLoading(false);
+        setOffersLoading(false);
+        setDealsLoading(false);
       }
     };
     fetchData();
@@ -132,11 +145,6 @@ const HomeScreen = () => {
   ];
 
 
-  const offers = [
-    { id: 1, imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=300&h=250&fit=crop' },
-    { id: 2, imageUrl: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=300&h=250&fit=crop' },
-    { id: 3, imageUrl: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=250&fit=crop' },
-  ];
 
   return (
     <>
@@ -282,19 +290,51 @@ const HomeScreen = () => {
               <section className="mb-8">
                 <h2 className="text-xl font-bold text-dark mb-4">Limited-Time Offers and Discount</h2>
                 <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
-                  {offers.map((offer) => <OfferCard key={offer.id} imageUrl={offer.imageUrl} onClick={() => {}} />)}
+                  {offersLoading ? (
+                    [1, 2, 3].map((i) => (
+                      <div key={i} className="flex-shrink-0 w-[220px] h-[180px] bg-gray-100 rounded-2xl animate-pulse" />
+                    ))
+                  ) : activeOffers.length > 0 ? (
+                    activeOffers.map((offer) => (
+                      <OfferCard 
+                        key={offer.id} 
+                        imageUrl={offer.imageUrl} 
+                        title={offer.title}
+                        discount={offer.discount}
+                        onClick={() => offer.restaurantId && navigate(`/restaurant/${offer.restaurantId}`)} 
+                      />
+                    ))
+                  ) : (
+                    <div className="w-full py-8 text-center bg-gray-50 rounded-2xl text-gray-400 font-medium">
+                      No active offers available right now
+                    </div>
+                  )}
                 </div>
               </section>
             </ScrollReveal>
 
             <ScrollReveal>
               <section className="mb-8">
-                <h2 className="text-lg font-bold text-dark mb-4">Combos & Meal Deals</h2>
-                {loading ? <SkeletonGrid count={3} width="280px" /> : (
+                <h2 className="text-lg font-bold text-dark mb-4">Deals of the Day</h2>
+                {dealsLoading ? (
                   <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
-                    {filteredRestaurants.slice(0, 4).map((restaurant) => (
-                      <RestaurantCard key={restaurant.id} restaurant={restaurant} width="280px" onClick={() => navigate(`/restaurant/${restaurant.id}`)} />
+                    {[1, 2, 3].map(i => (
+                      <div key={i} className="flex-shrink-0 w-[280px] h-[240px] bg-gray-100 rounded-2xl animate-pulse" />
                     ))}
+                  </div>
+                ) : activeDeals.length > 0 ? (
+                  <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
+                    {activeDeals.map((deal) => (
+                      <DealCard 
+                        key={deal.id} 
+                        deal={deal} 
+                        onClick={() => deal.restaurantId && navigate(`/restaurant/${deal.restaurantId}`)} 
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="w-full py-8 text-center bg-gray-50 rounded-2xl text-gray-400 font-medium">
+                    Check back later for exciting daily deals!
                   </div>
                 )}
               </section>

@@ -3,6 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiStar, FiX } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { restaurantsAPI } from '../../api/restaurants';
+import { offersAPI } from '../../api/offers';
+import { dealsAPI } from '../../api/deals';
+import DealCard from '../../components/cards/DealCard';
 import HomeButton from '../../components/common/HomeButton';
 import { SkeletonDetailPage } from '../../components/common/Skeleton';
 import { useCart } from '../../context/CartContext';
@@ -19,19 +22,27 @@ const RestaurantDetailScreen = () => {
 
   const [restaurant, setRestaurant] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [currentOffer, setCurrentOffer] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [restaurantData, menuData] = await Promise.all([
+        const [restaurantData, menuData, offersData, dealsData] = await Promise.all([
           restaurantsAPI.getById(id),
           restaurantsAPI.getMenu(id),
+          offersAPI.getByRestaurant(id).catch(() => []),
+          dealsAPI.getByRestaurant(id).catch(() => []),
         ]);
         setRestaurant(restaurantData);
         setMenuItems(menuData);
+        setOffers(offersData);
+        setDeals(dealsData);
       } catch (err) {
-        console.error('Failed to fetch restaurant:', err);
+        console.error('Failed to fetch restaurant details:', err);
       } finally {
         setLoading(false);
       }
@@ -107,19 +118,50 @@ const RestaurantDetailScreen = () => {
 
         <div className="px-6 py-6 border-b">
           <h3 className="text-xl font-bold mb-4">Available deals</h3>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-gray-800 text-white rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-2"><span className="text-primary">🎯</span><span className="font-semibold">App-only deals</span></div>
-              <p className="text-sm text-gray-300">Download the app to unlock more discounts</p>
-            </div>
-            <div className="bg-gray-100 rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-2"><span className="bg-primary text-white px-2 py-0.5 rounded text-xs font-bold">PRO</span><span className="font-semibold">Free delivery</span></div>
-              <p className="text-sm text-gray-600">Min. order and special savings for pro members</p>
-            </div>
-            <div className="bg-pink-50 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setShowCouponModal(true)}>
-              <div className="flex items-center gap-2 mb-2"><span>🎉</span><span className="font-semibold">10% off</span></div>
-              <p className="text-sm text-gray-600">No min. order required. Auto applied.</p>
-            </div>
+          <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
+            {offers.length > 0 ? (
+              offers.map((offer, idx) => (
+                <div 
+                  key={offer.id || idx} 
+                  className={`flex-shrink-0 w-64 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow border ${
+                    idx % 3 === 0 ? 'bg-gray-800 text-white' : 
+                    idx % 3 === 1 ? 'bg-gray-50 border-gray-100' : 
+                    'bg-pink-50 border-pink-100'
+                  }`}
+                  onClick={() => {
+                    setCurrentOffer(offer);
+                    setShowCouponModal(true);
+                  }}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className={idx % 3 === 0 ? 'text-primary' : 'text-primary'}>
+                      {offer.discount > 0 ? '🎉' : '🎯'}
+                    </span>
+                    <span className="font-semibold">
+                      {offer.title || (offer.discount > 0 ? `${offer.discount}% off` : 'Special Offer')}
+                    </span>
+                  </div>
+                  <p className={`text-sm ${idx % 3 === 0 ? 'text-gray-300' : 'text-gray-600'}`}>
+                    {offer.description || 'Enjoy this exclusive deal from our restaurant.'}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="bg-gray-800 text-white rounded-xl p-4 w-64 flex-shrink-0">
+                  <div className="flex items-center gap-2 mb-2"><span className="text-primary">🎯</span><span className="font-semibold">App-only deals</span></div>
+                  <p className="text-sm text-gray-300">Download the app to unlock more discounts</p>
+                </div>
+                <div className="bg-gray-100 rounded-xl p-4 w-64 flex-shrink-0">
+                  <div className="flex items-center gap-2 mb-2"><span className="bg-primary text-white px-2 py-0.5 rounded text-xs font-bold">PRO</span><span className="font-semibold">Free delivery</span></div>
+                  <p className="text-sm text-gray-600">Min. order and special savings for pro members</p>
+                </div>
+                <div className="bg-pink-50 rounded-xl p-4 w-64 flex-shrink-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setShowCouponModal(true)}>
+                  <div className="flex items-center gap-2 mb-2"><span>🎉</span><span className="font-semibold">Join Membership</span></div>
+                  <p className="text-sm text-gray-600">Get 10% off on your first order with us.</p>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -128,9 +170,34 @@ const RestaurantDetailScreen = () => {
             <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <div className="text-center mb-6">
                 <div className="text-6xl mb-4">🎉</div>
-                <h2 className="text-3xl font-bold text-primary mb-2">10% OFF</h2>
+                <h2 className="text-3xl font-bold text-primary mb-2">
+                  {currentOffer?.discount || 10}% OFF
+                </h2>
+                <p className="text-gray-500">
+                  {currentOffer?.title || 'Special Discount'}
+                </p>
+                {currentOffer?.description && (
+                  <p className="text-sm text-gray-400 mt-2 italic px-4">
+                    "{currentOffer.description}"
+                  </p>
+                )}
               </div>
               <button onClick={() => setShowCouponModal(false)} className="w-full bg-primary text-white py-3 rounded-xl font-bold hover:opacity-90">Got it!</button>
+            </div>
+          </div>
+        )}
+        {deals.length > 0 && (
+          <div className="px-6 py-6 border-b bg-gray-50/50">
+            <h3 className="text-xl font-bold mb-4">Combos & Meal Deals</h3>
+            <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
+              {deals.map((deal) => (
+                <DealCard 
+                  key={deal.id} 
+                  deal={deal} 
+                  width="260px"
+                  onClick={() => setSelectedItem(deal._raw)} 
+                />
+              ))}
             </div>
           </div>
         )}

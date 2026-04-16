@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 
 const OfferCard = ({
   imageUrl,
+  title,
+  discount,
   onClick,
   className = '',
 }) => {
@@ -18,7 +20,7 @@ const OfferCard = ({
       whileTap={{ scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 300, damping: 20 }}
     >
-      {!imageError ? (
+      {!imageError && imageUrl ? (
         <div className="relative w-full h-full">
           {!loaded && (
             <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 animate-shimmer"
@@ -27,21 +29,26 @@ const OfferCard = ({
           )}
           <img
             src={imageUrl}
-            alt="Special offer"
+            alt={title || "Special offer"}
             className={`w-full h-full object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
             onError={() => setImageError(true)}
             onLoad={() => setLoaded(true)}
             loading="lazy"
           />
+          {title && (
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+              <p className="text-white text-xs font-bold truncate">{title}</p>
+            </div>
+          )}
         </div>
       ) : (
         <div
-          className="w-full h-full flex flex-col items-center justify-center text-white p-4"
+          className="w-full h-full flex flex-col items-center justify-center text-white p-4 text-center"
           style={{ background: 'linear-gradient(135deg, #FA6698 0%, #BF326F 100%)' }}
         >
-          <span className="text-xl font-black">SPECIAL</span>
-          <span className="text-2xl font-black">OFFER</span>
-          <span className="text-lg font-bold mt-1">50% OFF</span>
+          <span className="text-lg font-black uppercase tracking-tight">{title || 'Special Offer'}</span>
+          {discount > 0 && <span className="text-3xl font-black mt-1">{discount}% OFF</span>}
+          {!discount && <span className="text-xl font-bold mt-1">Order Now</span>}
         </div>
       )}
     </motion.div>
